@@ -8,7 +8,8 @@ import {
   BRICK_HEIGHT,
 } from './logic.js';
 
-const ROW_COLORS = [0xff3b3b, 0xff8c1a, 0xffe11a, 0x33e04d, 0x22d3ee];
+const ROW_COLORS = [0xff3b3b, 0xff8c1a, 0xffe11a, 0xe83ae0, 0x22d3ee];
+const ROW_TRIM_COLORS = [0x721a1a, 0x723f0b, 0x72650b, 0x681a64, 0x0b7265];
 const TRAIL_LENGTH = 10;
 const PARTICLE_COUNT = 200;
 const POP_DURATION = 260;
@@ -45,14 +46,28 @@ const brickMaterialCache = new Map();
 
 function brickMaterialForRow(row) {
   if (!brickMaterialCache.has(row)) {
-    brickMaterialCache.set(
-      row,
-      new THREE.MeshPhongMaterial({
-        color: ROW_COLORS[row % ROW_COLORS.length],
-        shininess: 140,
-        specular: 0xffffff,
-      })
-    );
+    const colorIndex = row % ROW_COLORS.length;
+    const topMaterial = new THREE.MeshPhongMaterial({
+      color: ROW_COLORS[colorIndex],
+      shininess: 140,
+      specular: 0xffffff,
+    });
+    const trimMaterial = new THREE.MeshPhongMaterial({
+      color: ROW_TRIM_COLORS[colorIndex],
+      shininess: 60,
+      specular: 0x888888,
+    });
+    // BoxGeometry face order: +x, -x, +y (top), -y (bottom), +z, -z.
+    // Trim the sides and bottom a shade darker than the glossy top face so each
+    // row reads as a distinct block against the green hex floor.
+    brickMaterialCache.set(row, [
+      trimMaterial,
+      trimMaterial,
+      topMaterial,
+      trimMaterial,
+      trimMaterial,
+      trimMaterial,
+    ]);
   }
   return brickMaterialCache.get(row);
 }
@@ -244,12 +259,13 @@ export function initRenderer(canvas) {
   scene.background = new THREE.Color(0x0a1428);
   scene.fog = new THREE.Fog(0x0a1428, 900, 1600);
 
-  camera = new THREE.PerspectiveCamera(50, WIDTH / HEIGHT, 1, 2000);
-  // Pulled back/raised (same tilt ratio as the original 380/520) so the frustum
-  // covers the full paddle travel range at the paddle's depth -- the paddle was
-  // clipping out of frame near the rails at the far-left/far-right clamp positions.
-  camera.position.set(0, 562, 635);
-  camera.lookAt(0, 0, -20);
+  camera = new THREE.PerspectiveCamera(55, WIDTH / HEIGHT, 1, 2000);
+  // Pulled in close and raised, with a lower lookAt target, so the trapezoid field
+  // fills most of the canvas height while the frustum still covers the full paddle
+  // travel range at the paddle's depth -- the paddle must stay fully in frame
+  // (silver capsule + both red end caps) at the far-left/far-right clamp positions.
+  camera.position.set(0, 645, 220);
+  camera.lookAt(0, -60, 60);
 
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
@@ -426,7 +442,7 @@ export function draw(state) {
     } else if (mesh.visible) {
       if (popTimers[i] === 0) {
         popTimers[i] = POP_DURATION;
-        spawnParticleBurst(x, 10, z, mesh.material.color.getHex());
+        spawnParticleBurst(x, 10, z, ROW_COLORS[brick.row % ROW_COLORS.length]);
       }
       popTimers[i] -= dtSeconds * 1000;
       const t = Math.max(0, popTimers[i] / POP_DURATION);
