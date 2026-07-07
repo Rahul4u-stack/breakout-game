@@ -7,6 +7,7 @@ import { beep } from './shell/sound.js';
 
 import breakout from './breakout/index.js';
 import { PADDLE_WIDTH } from './breakout/logic.js';
+import { initRenderer, disposeRenderer } from './breakout/render3d.js';
 
 const CANVAS_SIZE = { width: 480, height: 600 };
 
@@ -44,6 +45,7 @@ function teardownCurrentGame() {
     currentOverlay.destroy();
     currentOverlay = null;
   }
+  disposeRenderer();
   currentState = null;
 }
 
@@ -148,7 +150,15 @@ function mountGame() {
   screen.appendChild(touchControls);
   app.appendChild(screen);
 
-  const ctx = canvas.getContext('2d');
+  const rendererReady = initRenderer(canvas);
+  if (!rendererReady) {
+    const fallback = document.createElement('p');
+    fallback.className = 'start-subtitle';
+    fallback.textContent = 'This browser does not support WebGL, so Breakout cannot render here.';
+    canvasWrap.appendChild(fallback);
+    return;
+  }
+
   const overlay = createOverlay(canvasWrap);
   currentOverlay = overlay;
 
@@ -245,7 +255,7 @@ function mountGame() {
       }
     },
     draw() {
-      breakout.draw(ctx, currentState);
+      breakout.draw(currentState);
     },
   });
 
