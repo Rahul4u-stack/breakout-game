@@ -245,7 +245,10 @@ export function initRenderer(canvas) {
   scene.fog = new THREE.Fog(0x0a1428, 900, 1600);
 
   camera = new THREE.PerspectiveCamera(50, WIDTH / HEIGHT, 1, 2000);
-  camera.position.set(0, 380, 520);
+  // Pulled back/raised (same tilt ratio as the original 380/520) so the frustum
+  // covers the full paddle travel range at the paddle's depth -- the paddle was
+  // clipping out of frame near the rails at the far-left/far-right clamp positions.
+  camera.position.set(0, 562, 635);
   camera.lookAt(0, 0, -20);
 
   try {
@@ -343,8 +346,11 @@ export function initRenderer(canvas) {
       renderer.setSize(width, height, false);
     }
   });
-  const wrap = canvas.closest('.canvas-wrap');
-  if (wrap) resizeObserver.observe(wrap);
+  // Observe the canvas element itself, not the padded .canvas-wrap: the wrap's
+  // contentRect excludes its asymmetric padding, which skews the measured aspect
+  // ratio away from the fixed 480:600 logic aspect (worst at narrow/mobile widths)
+  // and can push the whole 3D scene out of the camera frustum.
+  resizeObserver.observe(canvas);
 
   return true;
 }
