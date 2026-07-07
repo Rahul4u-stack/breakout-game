@@ -8,7 +8,7 @@ import {
   BRICK_HEIGHT,
 } from './logic.js';
 
-const ROW_COLORS = [0xf87171, 0xfb923c, 0xfacc15, 0x4ade80, 0x3b82f6];
+const ROW_COLORS = [0xff3b3b, 0xff8c1a, 0xffe11a, 0x33e04d, 0x22d3ee];
 const TRAIL_LENGTH = 10;
 const PARTICLE_COUNT = 200;
 const POP_DURATION = 260;
@@ -47,14 +47,59 @@ function brickMaterialForRow(row) {
   if (!brickMaterialCache.has(row)) {
     brickMaterialCache.set(
       row,
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshPhongMaterial({
         color: ROW_COLORS[row % ROW_COLORS.length],
-        roughness: 0.55,
-        metalness: 0.05,
+        shininess: 140,
+        specular: 0xffffff,
       })
     );
   }
   return brickMaterialCache.get(row);
+}
+
+function buildHexFloorTexture() {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#1fae3f';
+  ctx.fillRect(0, 0, size, size);
+
+  const hexR = 30;
+  const hexW = hexR * 2;
+  const hexH = Math.sqrt(3) * hexR;
+
+  ctx.strokeStyle = 'rgba(10, 70, 24, 0.55)';
+  ctx.lineWidth = 2;
+
+  function drawHex(cx, cy) {
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const angle = (Math.PI / 3) * i + Math.PI / 6;
+      const px = cx + hexR * Math.cos(angle);
+      const py = cy + hexR * Math.sin(angle);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  }
+
+  for (let row = -1; row * hexH * 0.75 < size + hexH; row++) {
+    const y = row * hexH * 0.75;
+    const offset = row % 2 === 0 ? 0 : hexW * 0.75;
+    for (let x = -hexW; x < size + hexW; x += hexW * 1.5) {
+      drawHex(x + offset, y);
+    }
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(4, 4);
+  return texture;
 }
 
 function buildBricks(bricks) {
@@ -132,9 +177,9 @@ function buildTrail() {
   trailPositions = [];
   for (let i = 0; i < TRAIL_LENGTH; i++) {
     const geometry = new THREE.SphereGeometry(BALL_RADIUS * 0.7, 8, 8);
-    const opacity = 0.28 * (1 - i / TRAIL_LENGTH);
+    const opacity = 0.32 * (1 - i / TRAIL_LENGTH);
     const material = new THREE.MeshBasicMaterial({
-      color: 0x60a5fa,
+      color: 0x8beeff,
       transparent: true,
       opacity,
       depthWrite: false,
@@ -155,15 +200,53 @@ function shadowMaterial() {
   });
 }
 
+function buildRails() {
+  const railMaterial = new THREE.MeshStandardMaterial({
+    color: 0xb8c2cc,
+    roughness: 0.35,
+    metalness: 0.75,
+  });
+  const railThickness = 16;
+  const railHeight = 16;
+
+  const sideGeometry = new THREE.BoxGeometry(railThickness, railHeight, HEIGHT + railThickness * 2, 2, 1, 6);
+  const leftRail = new THREE.Mesh(sideGeometry, railMaterial);
+  leftRail.position.set(toThreeX(-railThickness / 2), 5, 0);
+  scene.add(leftRail);
+  const rightRail = new THREE.Mesh(sideGeometry.clone(), railMaterial);
+  rightRail.position.set(toThreeX(WIDTH + railThickness / 2), 5, 0);
+  scene.add(rightRail);
+
+  const topGeometry = new THREE.BoxGeometry(WIDTH + railThickness * 2, railHeight, railThickness, 6, 1, 2);
+  const topRail = new THREE.Mesh(topGeometry, railMaterial);
+  topRail.position.set(0, 5, toThreeZ(-railThickness / 2));
+  scene.add(topRail);
+
+  const notchMaterial = new THREE.MeshStandardMaterial({
+    color: 0x6b7680,
+    roughness: 0.5,
+    metalness: 0.6,
+  });
+  const notchGeometry = new THREE.BoxGeometry(railThickness * 0.5, 4, 10);
+  for (let z = 20; z < HEIGHT - 20; z += 60) {
+    const notchL = new THREE.Mesh(notchGeometry, notchMaterial);
+    notchL.position.set(toThreeX(-railThickness / 2), 13, toThreeZ(z));
+    scene.add(notchL);
+    const notchR = new THREE.Mesh(notchGeometry.clone(), notchMaterial);
+    notchR.position.set(toThreeX(WIDTH + railThickness / 2), 13, toThreeZ(z));
+    scene.add(notchR);
+  }
+}
+
 export function initRenderer(canvas) {
   canvasEl = canvas;
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x05070f);
-  scene.fog = new THREE.Fog(0x05070f, 700, 1400);
+  scene.background = new THREE.Color(0x0a1428);
+  scene.fog = new THREE.Fog(0x0a1428, 900, 1600);
 
-  camera = new THREE.PerspectiveCamera(55, WIDTH / HEIGHT, 1, 2000);
-  camera.position.set(0, 470, 480);
-  camera.lookAt(0, 0, -40);
+  camera = new THREE.PerspectiveCamera(50, WIDTH / HEIGHT, 1, 2000);
+  camera.position.set(0, 380, 520);
+  camera.lookAt(0, 0, -20);
 
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
@@ -176,42 +259,58 @@ export function initRenderer(canvas) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(canvas.clientWidth || WIDTH, canvas.clientHeight || HEIGHT, false);
 
-  const ambient = new THREE.AmbientLight(0xaabbee, 0.9);
+  const ambient = new THREE.AmbientLight(0xccffe0, 1.1);
   scene.add(ambient);
-  const key = new THREE.DirectionalLight(0xffffff, 1.6);
+  const key = new THREE.DirectionalLight(0xffffff, 2.0);
   key.position.set(-120, 340, 220);
   scene.add(key);
-  const fill = new THREE.DirectionalLight(0x6699ff, 0.4);
+  const fill = new THREE.DirectionalLight(0x99ffcc, 0.7);
   fill.position.set(150, 200, -200);
   scene.add(fill);
 
-  const floorGeometry = new THREE.PlaneGeometry(WIDTH * 1.4, HEIGHT * 1.4);
+  const floorGeometry = new THREE.PlaneGeometry(WIDTH, HEIGHT);
   const floorMaterial = new THREE.MeshStandardMaterial({
-    color: 0x0b1120,
-    roughness: 0.95,
-    metalness: 0,
+    map: buildHexFloorTexture(),
+    roughness: 0.7,
+    metalness: 0.05,
   });
   const floor = new THREE.Mesh(floorGeometry, floorMaterial);
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -6;
   scene.add(floor);
 
-  const paddleGeometry = new THREE.BoxGeometry(80, 14, 18, 4, 1, 1);
-  const paddleMaterial = new THREE.MeshStandardMaterial({
-    color: 0xe2e8f0,
-    roughness: 0.35,
-    metalness: 0.15,
-    emissive: 0x1d4ed8,
-    emissiveIntensity: 0.08,
+  buildRails();
+
+  const paddleGeometry = new THREE.CapsuleGeometry(9, 62, 6, 12);
+  paddleGeometry.rotateZ(Math.PI / 2);
+  const paddleMaterial = new THREE.MeshPhongMaterial({
+    color: 0xd8dee5,
+    shininess: 100,
+    specular: 0xffffff,
   });
   paddleMesh = new THREE.Mesh(paddleGeometry, paddleMaterial);
   scene.add(paddleMesh);
 
-  const ballGeometry = new THREE.SphereGeometry(BALL_RADIUS, 24, 24);
-  const ballMaterial = new THREE.MeshPhongMaterial({
-    color: 0x60a5fa,
+  const capMaterial = new THREE.MeshPhongMaterial({
+    color: 0xe23b3b,
     shininess: 120,
     specular: 0xffffff,
+  });
+  const capGeometry = new THREE.SphereGeometry(9.5, 16, 16);
+  const paddleCapLeft = new THREE.Mesh(capGeometry, capMaterial);
+  paddleCapLeft.position.set(-31, 0, 0);
+  paddleMesh.add(paddleCapLeft);
+  const paddleCapRight = new THREE.Mesh(capGeometry.clone(), capMaterial);
+  paddleCapRight.position.set(31, 0, 0);
+  paddleMesh.add(paddleCapRight);
+
+  const ballGeometry = new THREE.SphereGeometry(BALL_RADIUS, 24, 24);
+  const ballMaterial = new THREE.MeshPhongMaterial({
+    color: 0xdffeff,
+    shininess: 160,
+    specular: 0xffffff,
+    emissive: 0x35c6e8,
+    emissiveIntensity: 0.35,
   });
   ballMesh = new THREE.Mesh(ballGeometry, ballMaterial);
   scene.add(ballMesh);

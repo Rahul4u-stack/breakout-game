@@ -127,6 +127,12 @@ function mountGame() {
 
   const canvasWrap = document.createElement('div');
   canvasWrap.className = 'canvas-wrap';
+  const chevronLeft = document.createElement('div');
+  chevronLeft.className = 'cabinet-chevron cabinet-chevron-left';
+  const chevronRight = document.createElement('div');
+  chevronRight.className = 'cabinet-chevron cabinet-chevron-right';
+  canvasWrap.appendChild(chevronLeft);
+  canvasWrap.appendChild(chevronRight);
   const canvas = document.createElement('canvas');
   canvas.width = size.width;
   canvas.height = size.height;
@@ -135,12 +141,40 @@ function mountGame() {
 
   const hud = document.createElement('div');
   hud.className = 'hud';
+
+  const hudScorePlate = document.createElement('div');
+  hudScorePlate.className = 'hud-plate hud-plate-score';
+  const hudScoreLabel = document.createElement('span');
+  hudScoreLabel.className = 'hud-label';
+  hudScoreLabel.textContent = 'SCORE';
   const hudScore = document.createElement('span');
-  const hudLives = document.createElement('span');
+  hudScore.className = 'hud-value';
+  const hudHighScore = document.createElement('span');
+  hudHighScore.className = 'hud-sub';
+  hudScorePlate.appendChild(hudScoreLabel);
+  hudScorePlate.appendChild(hudScore);
+  hudScorePlate.appendChild(hudHighScore);
+
+  const hudStageTab = document.createElement('div');
+  hudStageTab.className = 'hud-tab';
+  hudStageTab.textContent = 'STAGE';
+
+  const hudRoundPlate = document.createElement('div');
+  hudRoundPlate.className = 'hud-plate hud-plate-round';
+  const hudRoundLabel = document.createElement('span');
+  hudRoundLabel.className = 'hud-label';
+  hudRoundLabel.textContent = 'ROUND';
   const hudLevel = document.createElement('span');
-  hud.appendChild(hudScore);
-  hud.appendChild(hudLevel);
-  hud.appendChild(hudLives);
+  hudLevel.className = 'hud-value';
+  const hudLives = document.createElement('span');
+  hudLives.className = 'hud-sub';
+  hudRoundPlate.appendChild(hudRoundLabel);
+  hudRoundPlate.appendChild(hudLevel);
+  hudRoundPlate.appendChild(hudLives);
+
+  hud.appendChild(hudScorePlate);
+  hud.appendChild(hudStageTab);
+  hud.appendChild(hudRoundPlate);
   canvasWrap.appendChild(hud);
 
   const touchControls = buildTouchControls();
@@ -186,9 +220,10 @@ function mountGame() {
   currentState = breakout.init(size.width, size.height);
 
   function updateHud() {
-    hudScore.textContent = `Score: ${breakout.getScore(currentState)}`;
-    hudLives.textContent = `Lives: ${breakout.getLives(currentState)}`;
-    hudLevel.textContent = `Level: ${breakout.getLevel(currentState)}`;
+    hudScore.textContent = String(breakout.getScore(currentState));
+    hudHighScore.textContent = `HIGH SCORE: ${getHighScore('breakout')}`;
+    hudLevel.textContent = String(breakout.getLevel(currentState));
+    hudLives.textContent = `LIVES: ${breakout.getLives(currentState)}`;
   }
 
   function endGame() {
