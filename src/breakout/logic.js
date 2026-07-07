@@ -32,8 +32,8 @@ function buildBricks() {
   return bricks;
 }
 
-function launchVelocity(speed) {
-  const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.6;
+function launchVelocity(speed, rng = Math.random) {
+  const angle = -Math.PI / 2 + (rng() - 0.5) * 0.6;
   return { vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed };
 }
 
@@ -62,7 +62,7 @@ function resetBall(speed) {
   };
 }
 
-export function update(state, actions, dt) {
+export function update(state, actions, dt, rng = Math.random) {
   if (state.gameOver) return state;
   if (actions.pause) return state;
 
@@ -84,7 +84,7 @@ export function update(state, actions, dt) {
     };
     const wantsServe = actions.left || actions.right || actions.serve;
     if (wantsServe) {
-      const { vx, vy } = launchVelocity(ball.speed);
+      const { vx, vy } = launchVelocity(ball.speed, rng);
       ball = { ...ball, vx, vy };
       serving = false;
     }
