@@ -1,0 +1,272 @@
+:root {
+  --bg: #0f172a;
+  --panel: #1e293b;
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --border: #334155;
+  --border-light: #475569;
+  --text: #e2e8f0;
+  --text-dim: #94a3b8;
+  font-family: 'Courier New', ui-monospace, monospace;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+}
+
+#app {
+  width: 100%;
+  max-width: 960px;
+  padding: 24px 16px 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Start screen */
+
+.start-screen {
+  width: 100%;
+  max-width: 480px;
+  min-height: calc(100vh - 72px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.start-card {
+  width: 100%;
+  background: var(--panel);
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  padding: 48px 32px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.start-title {
+  margin: 0;
+  font-size: 2rem;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+
+.start-subtitle {
+  margin: 8px 0 0;
+  color: var(--text-dim);
+}
+
+.start-high-score {
+  margin: 16px 0 0;
+  color: var(--text);
+}
+
+/* Game screen */
+
+.game-screen {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.game-topbar {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.game-topbar-title {
+  margin: 0;
+  color: var(--accent);
+  font-size: 1.1rem;
+}
+
+.game-topbar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.icon-btn {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+
+.icon-btn:hover {
+  border-color: var(--accent);
+}
+
+.canvas-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 480 / 600;
+  display: flex;
+  justify-content: center;
+}
+
+canvas {
+  width: 100%;
+  height: 100%;
+  max-width: 480px;
+  background: #000;
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  touch-action: none;
+}
+
+.hud {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text);
+  font-size: 0.85rem;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.hud span {
+  background: rgba(15, 23, 42, 0.45);
+  border-radius: 4px;
+  padding: 2px 8px;
+}
+
+/* Overlay */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.overlay.hidden {
+  display: none;
+}
+
+.overlay-card {
+  background: var(--panel);
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  padding: 24px 32px;
+  min-width: 220px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.overlay-title {
+  margin: 0 0 4px;
+  color: var(--accent);
+  letter-spacing: 0.05em;
+}
+
+.overlay-score,
+.overlay-high-score {
+  margin: 0;
+  color: var(--text);
+}
+
+.overlay-actions {
+  margin-top: 12px;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.overlay-btn {
+  background: transparent;
+  border: 1px solid var(--border-light);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 8px 16px;
+  font-size: 0.9rem;
+}
+
+.overlay-btn:hover {
+  border-color: var(--accent);
+}
+
+.overlay-btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.overlay-btn-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+/* Touch controls */
+
+.touch-controls {
+  display: none;
+  width: 100%;
+  max-width: 480px;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+@media (pointer: coarse) {
+  .touch-controls {
+    display: flex;
+  }
+}
+
+.touch-btn {
+  background: var(--panel);
+  border: 2px solid var(--border-light);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 14px 20px;
+  font-size: 1.1rem;
+  min-width: 56px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.touch-btn:active {
+  border-color: var(--accent);
+  background: var(--border);
+}
+
+@media (max-height: 700px) {
+  .canvas-wrap {
+    max-width: min(480px, 78vh);
+  }
+}
