@@ -15,12 +15,13 @@ const SWIPE_THRESHOLD = 24;
  * Optional actionMap.__swipe__: { up, down, left, right } action names for swipe gestures
  * Optional actionMap.__tap__: action name fired on a plain tap (no swipe)
  *
- * Returns { getActions(), teardown(), bindTouchTarget(el), bindButton(el, actionName) }
+ * Returns { getActions(), teardown(), bindTouchTarget(el), bindButton(el, actionName), bindPointerAxis(el, axisName, { toValue, tapAction }) }
  */
 export function createInputManager(actionMap = {}) {
   const actions = {};
   const heldKeys = new Set();
   const buttonCleanups = [];
+  const axisCleanups = [];
   let touchTarget = null;
   let touchStartX = 0;
   let touchStartY = 0;
@@ -109,6 +110,54 @@ export function createInputManager(actionMap = {}) {
       el.addEventListener('touchmove', onTouchMove, { passive: false });
       el.addEventListener('touchend', onTouchEnd, { passive: false });
     },
+    bindPointerAxis(el, axisName, { toValue, tapAction } = {}) {
+      if (!el || typeof toValue !== 'function') return;
+      let pointerDownX = null;
+      let pointerDownY = null;
+      let dragged = false;
+
+      const move = (clientX) => {
+        setAction(axisName, toValue(clientX));
+      };
+
+      const onPointerDown = (e) => {
+        pointerDownX = e.clientX;
+        pointerDownY = e.clientY;
+        dragged = false;
+        move(e.clientX);
+      };
+      const onPointerMove = (e) => {
+        if (pointerDownX !== null) {
+          const dx = e.clientX - pointerDownX;
+          const dy = e.clientY - pointerDownY;
+          if (Math.sqrt(dx * dx + dy * dy) > 6) dragged = true;
+        }
+        move(e.clientX);
+      };
+      const onPointerUp = (e) => {
+        if (!dragged && tapAction) pulse(tapAction);
+        pointerDownX = null;
+        pointerDownY = null;
+      };
+      const onPointerLeave = () => {
+        pointerDownX = null;
+        pointerDownY = null;
+      };
+
+      el.addEventListener('pointerdown', onPointerDown);
+      el.addEventListener('pointermove', onPointerMove);
+      el.addEventListener('pointerup', onPointerUp);
+      el.addEventListener('pointerleave', onPointerLeave);
+      el.addEventListener('pointercancel', onPointerLeave);
+
+      axisCleanups.push(() => {
+        el.removeEventListener('pointerdown', onPointerDown);
+        el.removeEventListener('pointermove', onPointerMove);
+        el.removeEventListener('pointerup', onPointerUp);
+        el.removeEventListener('pointerleave', onPointerLeave);
+        el.removeEventListener('pointercancel', onPointerLeave);
+      });
+    },
     bindButton(el, actionName, { momentary = false } = {}) {
       if (!el) return;
       const start = (e) => {
@@ -147,6 +196,8 @@ export function createInputManager(actionMap = {}) {
       }
       buttonCleanups.forEach((fn) => fn());
       buttonCleanups.length = 0;
+      axisCleanups.forEach((fn) => fn());
+      axisCleanups.length = 0;
       heldKeys.clear();
       clearMomentaryActions();
     },

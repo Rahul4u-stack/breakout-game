@@ -40,25 +40,24 @@ function launchVelocity(speed) {
 export function init() {
   const paddle = { x: (WIDTH - PADDLE_WIDTH) / 2, width: PADDLE_WIDTH };
   const speed = BALL_BASE_SPEED;
-  const { vx, vy } = launchVelocity(speed);
   return {
     paddle,
-    ball: { x: WIDTH / 2, y: HEIGHT - 80, vx, vy, speed },
+    ball: { x: paddle.x + PADDLE_WIDTH / 2, y: HEIGHT - PADDLE_HEIGHT - 4 - BALL_RADIUS, vx: 0, vy: 0, speed },
     bricks: buildBricks(),
     lives: START_LIVES,
     score: 0,
+    level: 1,
     gameOver: false,
-    levelClearedFlash: 0,
+    serving: true,
   };
 }
 
-function resetBall(state, speed) {
-  const { vx, vy } = launchVelocity(speed);
+function resetBall(speed) {
   return {
     x: WIDTH / 2,
     y: HEIGHT - 80,
-    vx,
-    vy,
+    vx: 0,
+    vy: 0,
     speed,
   };
 }
@@ -74,7 +73,25 @@ export function update(state, actions, dt) {
   paddleX = Math.max(0, Math.min(WIDTH - PADDLE_WIDTH, paddleX));
   const paddle = { ...state.paddle, x: paddleX };
 
-  let ball = { ...state.ball, x: state.ball.x + state.ball.vx, y: state.ball.y + state.ball.vy };
+  let serving = state.serving;
+  let ball = state.ball;
+
+  if (serving) {
+    ball = {
+      ...ball,
+      x: paddle.x + PADDLE_WIDTH / 2,
+      y: HEIGHT - PADDLE_HEIGHT - 4 - BALL_RADIUS,
+    };
+    const wantsServe = actions.left || actions.right || actions.serve;
+    if (wantsServe) {
+      const { vx, vy } = launchVelocity(ball.speed);
+      ball = { ...ball, vx, vy };
+      serving = false;
+    }
+    return { ...state, paddle, ball, serving };
+  }
+
+  ball = { ...ball, x: ball.x + ball.vx, y: ball.y + ball.vy };
 
   if (ball.x - BALL_RADIUS <= 0) {
     ball.x = BALL_RADIUS;
@@ -138,13 +155,15 @@ export function update(state, actions, dt) {
 
   let lives = state.lives;
   let gameOver = false;
+  let level = state.level;
 
   if (ball.y - BALL_RADIUS > HEIGHT) {
     lives -= 1;
     if (lives <= 0) {
       gameOver = true;
     } else {
-      ball = resetBall(state, state.ball.speed);
+      ball = resetBall(state.ball.speed);
+      serving = true;
     }
   }
 
@@ -153,7 +172,9 @@ export function update(state, actions, dt) {
   if (brickHit && !bricksRemaining) {
     speed = state.ball.speed * 1.1;
     bricks = buildBricks();
-    ball = resetBall(state, speed);
+    level += 1;
+    ball = resetBall(speed);
+    serving = true;
   }
 
   return {
@@ -163,7 +184,9 @@ export function update(state, actions, dt) {
     bricks,
     lives,
     score,
+    level,
     gameOver,
+    serving,
   };
 }
 
@@ -173,4 +196,12 @@ export function isGameOver(state) {
 
 export function getScore(state) {
   return state.score;
+}
+
+export function getLives(state) {
+  return state.lives;
+}
+
+export function getLevel(state) {
+  return state.level;
 }

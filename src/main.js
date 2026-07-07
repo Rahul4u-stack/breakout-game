@@ -6,6 +6,7 @@ import { createOverlay } from './shell/overlay.js';
 import { beep } from './shell/sound.js';
 
 import breakout from './breakout/index.js';
+import { PADDLE_WIDTH } from './breakout/logic.js';
 
 const CANVAS_SIZE = { width: 480, height: 600 };
 
@@ -18,6 +19,8 @@ const ACTION_MAP = {
   p: 'pause',
   Enter: 'restart',
   r: 'restart',
+  ' ': 'serve',
+  Spacebar: 'serve',
 };
 
 const app = document.querySelector('#app');
@@ -70,7 +73,7 @@ function showStartScreen() {
 
   const subtitle = document.createElement('p');
   subtitle.className = 'start-subtitle';
-  subtitle.textContent = 'Press any key or tap to start';
+  subtitle.textContent = 'Click / press any key to serve';
 
   const highScore = document.createElement('p');
   highScore.className = 'start-high-score';
@@ -128,6 +131,16 @@ function mountGame() {
   canvas.setAttribute('aria-label', `${breakout.meta.title} game canvas`);
   canvasWrap.appendChild(canvas);
 
+  const hud = document.createElement('div');
+  hud.className = 'hud';
+  const hudScore = document.createElement('span');
+  const hudLives = document.createElement('span');
+  const hudLevel = document.createElement('span');
+  hud.appendChild(hudScore);
+  hud.appendChild(hudLevel);
+  hud.appendChild(hudLives);
+  canvasWrap.appendChild(hud);
+
   const touchControls = buildTouchControls();
 
   screen.appendChild(topbar);
@@ -141,7 +154,16 @@ function mountGame() {
 
   const input = createInputManager(ACTION_MAP);
   currentInput = input;
-  input.bindTouchTarget(canvas);
+
+  input.bindPointerAxis(canvas, 'paddleX', {
+    toValue(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const scale = size.width / rect.width;
+      const canvasX = (clientX - rect.left) * scale;
+      return canvasX - PADDLE_WIDTH / 2;
+    },
+    tapAction: 'serve',
+  });
 
   touchControls.querySelectorAll('.touch-btn').forEach((btn) => {
     const dir = btn.dataset.dir;
@@ -152,6 +174,12 @@ function mountGame() {
   let gameOverHandled = false;
 
   currentState = breakout.init(size.width, size.height);
+
+  function updateHud() {
+    hudScore.textContent = `Score: ${breakout.getScore(currentState)}`;
+    hudLives.textContent = `Lives: ${breakout.getLives(currentState)}`;
+    hudLevel.textContent = `Level: ${breakout.getLevel(currentState)}`;
+  }
 
   function endGame() {
     if (gameOverHandled) return;
@@ -168,6 +196,7 @@ function mountGame() {
     currentState = breakout.init(size.width, size.height);
     overlay.hide();
     currentLoop.start();
+    updateHud();
   }
 
   function togglePause() {
@@ -209,6 +238,7 @@ function mountGame() {
       if (paused || gameOverHandled) return;
 
       currentState = breakout.update(currentState, actions, dt);
+      updateHud();
 
       if (breakout.isGameOver(currentState)) {
         endGame();
@@ -221,6 +251,7 @@ function mountGame() {
 
   currentLoop = loop;
   loop.start();
+  updateHud();
 }
 
 showStartScreen();
